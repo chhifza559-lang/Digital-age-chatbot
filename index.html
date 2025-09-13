@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Digital Age for Business — Chatbot</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#9aa4b2}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;background:linear-gradient(180deg,#071021 0%,#081426 100%);color:#e6eef6;display:flex;align-items:center;justify-content:center;height:100vh}
+    .app{width:960px;max-width:96%;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .logo{width:62px;height:62px;background:linear-gradient(135deg,#06b6d4,#7c3aed);border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .chat{height:520px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:10px;padding:14px;overflow:auto;border:1px solid rgba(255,255,255,0.03)}
+    .msg{display:flex;gap:10px;margin-bottom:12px}
+    .msg.user{justify-content:flex-end}
+    .bubble{max-width:72%;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03)}
+    .bubble.user{background:linear-gradient(90deg,var(--accent),#7c3aed);color:#021124}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    input[type=text]{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#021124;font-weight:600}
+    .kb{margin-top:12px;color:var(--muted);font-size:13px}
+    .chip{display:inline-block;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);margin:4px;margin-right:6px;cursor:pointer}
+    footer{margin-top:10px;color:var(--muted);font-size:12px}
+    pre.small{white-space:pre-wrap;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div class="logo">DA</div>
+      <div>
+        <h1>Digital Age for Business — Chatbot</h1>
+        <p class="lead">Ask about digital transformation, marketing, tools, and strategies for modern businesses.</p>
+      </div>
+    </header>
+
+    <main>
+      <div id="chat" class="chat" aria-live="polite"></div>
+
+      <div class="controls">
+        <input id="input" type="text" placeholder="Ask me: e.g., 'How can AI help small businesses?'" autocomplete="off" />
+        <button id="send">Send</button>
+        <button id="clear">Clear</button>
+      </div>
+
+      <div class="kb">
+        Quick topics:
+        <span class="chip" data-q="what is digital transformation">Digital transformation</span>
+        <span class="chip" data-q="best digital marketing channels for small businesses">Digital marketing</span>
+        <span class="chip" data-q="how to start an ecommerce store">E-commerce setup</span>
+        <span class="chip" data-q="affordable cloud tools for startups">Cloud & tools</span>
+        <span class="chip" data-q="cybersecurity basics for small businesses">Cybersecurity</span>
+      </div>
+
+      <footer>
+        Tip: You can edit the `knowledgeBase` array inside the HTML to add or tweak answers.
+      </footer>
+    </main>
+
+    <script>
+      // Simple local chatbot knowledge base — edit as needed
+      const knowledgeBase = [
+        {qKeywords: ['digital transformation','what is digital transformation'], a: `Digital transformation means using digital technologies (cloud, data, AI, mobile, e-commerce) to change how a business operates and delivers value. It often includes process automation, new digital products/services, and cultural change to become more data-driven.`},
+        {qKeywords: ['digital marketing','marketing channels','social media'], a: `Digital marketing is the use of online channels (search engines, social media, email, content, paid ads) to reach customers. For small businesses, focus on 1-2 channels where your customers spend time, measure results, and iterate.`},
+        {qKeywords: ['ecommerce','online store','how to start an ecommerce store'], a: `To start an e-commerce store: 1) choose a platform (Shopify, WooCommerce), 2) list products and set prices, 3) set up payments and shipping, 4) optimize product pages, and 5) market via SEO and ads.`},
+        {qKeywords: ['cloud tools','cloud','saas','tools for startups'], a: `Cloud tools (SaaS) like Google Workspace, Microsoft 365, Slack, Trello, and Stripe let small teams operate without heavy IT. They reduce setup time and scale with your needs.`},
+        {qKeywords: ['data analytics','analytics','measurements'], a: `Data analytics helps you track customer behavior, sales funnels, and marketing ROI. Start with tracking (Google Analytics or similar), define KPIs, and review them weekly to improve.`},
+        {qKeywords: ['ai','artificial intelligence','how can ai help'], a: `AI can automate repetitive tasks, personalize marketing, analyze customer feedback, and power chatbots for customer support. Start small — automate one task and measure impact.`},
+        {qKeywords: ['cybersecurity','security','safe online'], a: `Basics of cybersecurity: use strong passwords (or a password manager), enable 2FA, keep software updated, back up data, and train staff to spot phishing.`},
+        {qKeywords: ['remote work','work from home','distributed teams'], a: `Remote work best practices: clear communication channels, asynchronous documentation, regular check-ins, and the right tools (video, chat, project management).`},
+        {qKeywords: ['customer experience','cx','customer service'], a: `Customer experience is about every interaction a customer has with your brand. Tools like CRM, chatbots, and fast delivery improve CX. Map the customer journey to find friction points.`}
+      ];
+
+      // utility functions
+      const chatEl = document.getElementById('chat');
+      const inputEl = document.getElementById('input');
+      const sendBtn = document.getElementById('send');
+      const clearBtn = document.getElementById('clear');
+
+      function addMessage(text, who='bot'){
+        const msg = document.createElement('div');
+        msg.className = 'msg ' + (who==='user'? 'user' : '');
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ' + (who==='user'? 'user' : '');
+        bubble.textContent = text;
+        msg.appendChild(bubble);
+        chatEl.appendChild(msg);
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+
+      function findAnswer(question){
+        const q = question.toLowerCase();
+        // score matches by keyword occurrences
+        let best = null; let bestScore = 0;
+        for(const item of knowledgeBase){
+          let score = 0;
+          for(const kw of item.qKeywords){
+            if(q.includes(kw)) score += 2; // strong match
+            // partial words
+            const parts = kw.split(' ');
+            for(const p of parts){ if(p && q.includes(p)) score += 0.5 }
+          }
+          if(score > bestScore){ bestScore = score; best = item }
+        }
+        if(bestScore >= 1) return best.a;
+
+        // fallback: helpful tips + suggested searches
+        return `I don't have a specific answer saved for that exact question, but here are three quick steps you can try:\n\n1) Clarify the goal (e.g., increase sales, reduce costs).\n2) Pick one digital channel or tool to test for 30 days.\n3) Measure one KPI (conversions, traffic, retention) and iterate.\n\nIf you'd like, paste the exact goal and I'll suggest a step-by-step plan.`;
+      }
+
+      function handleSend(){
+        const text = inputEl.value.trim();
+        if(!text) return;
+        addMessage(text,'user');
+        inputEl.value = '';
+        // small delay to mimic thinking
+        setTimeout(()=>{
+          const ans = findAnswer(text);
+          addMessage(ans,'bot');
+        }, 350);
+      }
+
+      sendBtn.addEventListener('click', handleSend);
+      inputEl.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') handleSend(); });
+      clearBtn.addEventListener('click', ()=>{ chatEl.innerHTML = ''; addMessage('Hi! I am a chatbot about the Digital Age for Business. Ask me anything.'); });
+
+      // chip clicks
+      document.querySelectorAll('.chip').forEach(c=>{
+        c.addEventListener('click', ()=>{ inputEl.value = c.dataset.q; inputEl.focus(); });
+      });
+
+      // initial greeting
+      addMessage('Hi! I am a chatbot about the Digital Age for Business. Ask me anything.');
+
+      // developer-friendly: function to export conversation as text
+      window.exportConversation = function(){
+        const texts = Array.from(document.querySelectorAll('.bubble')).map(b=>b.textContent);
+        const blob = new Blob([texts.join('\n---\n')], {type: 'text/plain'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'conversation.txt'; a.click(); URL.revokeObjectURL(url);
+      }
+    </script>
+  </div>
+</body>
+</html>
